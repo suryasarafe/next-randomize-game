@@ -1,11 +1,11 @@
 import { Opponent } from "../types/item";
 
-export default function Enemy({ data }: { data: Opponent }) {
+export default function Enemy({ data }: { data: Opponent | null }) {
   let display = <>
     <div className="text-4xl">👹</div>
   </>
-
-  if (data.hp <= 0) display = <><div className="text-4xl">💀</div></>;
+  if (!data) return <div className="w-20"></div>;
+  if (data?.hp <= 0) display = <><div className="text-4xl">💀</div></>;
 
   return <>
     <div className="flex items-center justify-center m-2">

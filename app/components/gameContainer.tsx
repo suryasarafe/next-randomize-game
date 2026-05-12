@@ -7,10 +7,10 @@ import Player from "./player";
 import Enemy from "./enemy";
 
 export default function GameContainer() {
-  const { player, xpToLevel, status, enemy, action } = GameLogic();
+  const { player, xpToLevel, status, enemy, action, battleLog } = GameLogic();
   return <>
     <HUD player={player} xpToLevel={xpToLevel} />
-    <GameLog />
+    <GameLog battleLog={battleLog}/>
 
     <div className="w-full max-w-md h-32 bg-white overflow-hidden shadow-lg flex justify-between">
       <Player status={status} />

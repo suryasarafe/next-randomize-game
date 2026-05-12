@@ -1,8 +1,8 @@
 export type EquipmentType = "head" | "armor" | "pants" | "weapon" | "ring" | "amulet" | "shoe";
-export type AttributeType = 'attack'| 'deffense' | 'buff' | 'debuff';
-export type PlayerClass = 'warrior' | 'thief'| 'assasin';
+export type AttributeType = 'attack' | 'deffense' | 'buff' | 'debuff';
+export type PlayerClass = 'warrior' | 'thief' | 'assasin';
 export type GameStatus = 'IDDLE' | 'EXPLORE' | 'BATTLE' | 'GAMEOVER';
-export type GameAction = 'Attack'| 'Explore';
+export type GameAction = 'Attack' | 'Explore';
 export type BattleStatus = 'Battle' | 'Won' | 'Lost';
 
 export type EquipmentAttribute = {
@@ -43,6 +43,7 @@ export type Player = {
   level: number;
   equipment: Equipment;
   inventory: EquipmentItem[];
+  damageTaken?: number;
 }
 
 export type Stats = {
@@ -54,16 +55,25 @@ export type Stats = {
 
 export type Opponent = {
   id: number;
-  position: number;
+  xp: number;
   hp: number;
   maxHp: number;
   level: number;
+  atk: number;
+  damageTaken?: number;
 }
 
 export type GameVariable = {
   player: Player;
   xpToLevel: number;
   status: GameStatus;
-  enemy: Opponent;
+  enemy: Opponent | null;
   action: (cmd: GameAction) => void;
+  battleLog: string[];
+}
+
+export type GrowRate = {
+  xpMultiplier: number,
+  hpPerLevel: number,
+  atkMultiplier: number,
 }

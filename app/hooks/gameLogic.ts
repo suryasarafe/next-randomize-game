@@ -2,15 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { BattleStatus, GameAction, GameStatus, GameVariable, Opponent, Player } from "../types/item";
-import { calcMaxExperience, checkCondition, enemyAttack, initializePlayer, loadGame, playerAttack, sleep } from "../utils/action";
+import { calcMaxExperience, checkCondition, checkLeveledPlayer, enemyAttack, gainExperience, initializePlayer, loadGame, playerAttack, playerLevelUp, sleep, spawnEnemy } from "../utils/action";
+import { BattleLogging } from "../utils/log";
 
 export function GameLogic(): GameVariable {
 
   const [player, setPlayer] = useState<Player>(initializePlayer);
   const [xpToLevel, setXPToLevel] = useState<number>(0);
   const [status, setStatus] = useState<GameStatus>('IDDLE');
-  const [enemy, setEnemy] = useState<Opponent>({ hp: 100, id: 2, level: 1, maxHp: 100, position: 170 });
+  const [enemy, setEnemy] = useState<Opponent | null>(null);
   const [battleStatus, setBattleStatus] = useState<BattleStatus>('Won');
+
+  const { battleLog, writeLog, clearLog } = BattleLogging();
 
   const handleAction = (action: GameAction) => {
     switch (action) {
@@ -24,29 +27,52 @@ export function GameLogic(): GameVariable {
   }
 
   const autoBattle = async (status: BattleStatus, player: Player, enemy: Opponent) => {
-
+    let attackedPlayer: Player = player;
+    let attackedEnemy: Opponent = enemy;
     if (status === 'Battle') {
-      enemy = playerAttack(player, enemy);
-      status = checkCondition(player, enemy);
-      setEnemy(enemy);
+      attackedEnemy = playerAttack(player, enemy);
+      writeLog(`Enemy take ${attackedEnemy.damageTaken} dmg, become ${attackedEnemy.hp}`);
+      status = checkCondition(player, attackedEnemy);
+      setEnemy(attackedEnemy);
       if (status === 'Battle') {
-        player = enemyAttack(player, enemy);
-        setPlayer(player);
-        status = checkCondition(player, enemy);
+        attackedPlayer = enemyAttack(player, attackedEnemy);
+        writeLog(`Player take ${attackedPlayer.damageTaken} dmg, become ${attackedPlayer.stats.hp}`);
+        status = checkCondition(attackedPlayer, attackedEnemy);
+        setPlayer(attackedPlayer);
       }
     }
 
     await sleep(1000);
     if (status === 'Battle') {
-      autoBattle(status, player, enemy);
+      autoBattle(status, attackedPlayer!, attackedEnemy!);
     } else {
       setBattleStatus(status);
-      status === 'Won' ? setStatus('IDDLE') : setStatus('GAMEOVER');
+
+      if (status === 'Won') {
+        writeLog(`Player Won and gain ${attackedEnemy.xp} xp`)
+        setStatus('IDDLE');
+        const updatedPlayer = gainExperience(attackedPlayer!, attackedEnemy?.xp!);
+        setPlayer(updatedPlayer);
+        if (updatedPlayer.xp >= xpToLevel) {
+          const leveledPlayer = checkLeveledPlayer(updatedPlayer);
+          writeLog(`${leveledPlayer.name} Leveled up to ${leveledPlayer.level}`);
+          setPlayer(leveledPlayer);
+          setXPToLevel(calcMaxExperience(leveledPlayer.level));
+        }
+      } else {
+        setStatus('GAMEOVER');
+        writeLog(`${player.name} Deafeated`);
+      }
     }
   }
 
   const startExplore = async () => {
+    writeLog(`${player.name} Start Exploring`);
     await sleep(2000);
+    const enemy = spawnEnemy(player.level);
+    writeLog(`${player.name} face with Enemy ${enemy.level} with Power ${enemy.atk}`);
+    setEnemy(enemy);
+    await sleep(300);
     setStatus('BATTLE');
     setBattleStatus('Battle');
   }
@@ -58,7 +84,7 @@ export function GameLogic(): GameVariable {
 
   useEffect(() => {
     if (battleStatus === 'Battle') {
-      autoBattle(battleStatus, player, enemy);
+      autoBattle(battleStatus, player, enemy!);
     }
   }, [battleStatus]);
 
@@ -74,5 +100,6 @@ export function GameLogic(): GameVariable {
     status,
     enemy,
     action: handleAction,
+    battleLog,
   };
 }

@@ -12,7 +12,7 @@ export default function HUD({ player, xpToLevel }: { player: Player, xpToLevel: 
 
       <div className="flex">
         <div className="px-2 w-full">
-          <p>Name: {player.name} <span className="capitalize text-[10px]">({player.class})</span></p>
+          <p>Name: <span className="capitalize">{player.name}</span> <span className="capitalize text-[10px]">({player.class})</span></p>
           <p>Lv: {player.level}</p>
         </div>
         <div className="px-2 w-full text-right">
