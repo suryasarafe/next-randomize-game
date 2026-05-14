@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BattleStatus, GameAction, GameStatus, GameVariable, Opponent, Player } from "../types/item";
-import { calcMaxExperience, checkCondition, checkLeveledPlayer, enemyAttack, gainExperience, initializePlayer, loadGame, playerAttack, playerLevelUp, sleep, spawnEnemy } from "../utils/action";
+import { calcMaxExperience, checkCondition, checkLeveledPlayer, enemyAttack, gainExperience, gainGold, initializePlayer, loadGame, playerAttack, saveGame,  sleep, spawnEnemy } from "../utils/action";
 import { BattleLogging } from "../utils/log";
 
 export function GameLogic(): GameVariable {
@@ -19,10 +19,12 @@ export function GameLogic(): GameVariable {
     switch (action) {
       case 'Attack':
         setBattleStatus('Battle');
+        setStatus('BATTLE');
         break;
       case 'Explore':
         setStatus('EXPLORE');
         break;
+      
     }
   }
 
@@ -49,19 +51,22 @@ export function GameLogic(): GameVariable {
       setBattleStatus(status);
 
       if (status === 'Won') {
-        writeLog(`Player Won and gain ${attackedEnemy.xp} xp`)
+        writeLog(`Player Won and gain ${attackedEnemy.xp} xp and ${attackedEnemy.gold} Gold`);
         setStatus('IDDLE');
-        const updatedPlayer = gainExperience(attackedPlayer!, attackedEnemy?.xp!);
+        const updatedPlayer = gainExperience(gainGold(attackedPlayer!, attackedEnemy?.gold!), attackedEnemy.xp);
         setPlayer(updatedPlayer);
+        saveGame(updatedPlayer);
         if (updatedPlayer.xp >= xpToLevel) {
           const leveledPlayer = checkLeveledPlayer(updatedPlayer);
           writeLog(`${leveledPlayer.name} Leveled up to ${leveledPlayer.level}`);
           setPlayer(leveledPlayer);
+          saveGame(leveledPlayer);
           setXPToLevel(calcMaxExperience(leveledPlayer.level));
         }
       } else {
         setStatus('GAMEOVER');
-        writeLog(`${player.name} Deafeated`);
+        writeLog(`${attackedPlayer.name} Deafeated`);
+        saveGame(attackedPlayer);
       }
     }
   }
@@ -73,12 +78,13 @@ export function GameLogic(): GameVariable {
     writeLog(`${player.name} face with Enemy ${enemy.level} with Power ${enemy.atk}`);
     setEnemy(enemy);
     await sleep(300);
-    setStatus('BATTLE');
-    setBattleStatus('Battle');
+    setStatus('IDDLE');
+    setBattleStatus('FacingEnemy');
   }
 
   useEffect(() => {
-    setPlayer(loadGame());
+    const player = loadGame()
+    setPlayer(player);
     setXPToLevel(calcMaxExperience(player.level));
   }, []);
 

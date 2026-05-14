@@ -3,7 +3,7 @@ export type AttributeType = 'attack' | 'deffense' | 'buff' | 'debuff';
 export type PlayerClass = 'warrior' | 'thief' | 'assasin';
 export type GameStatus = 'IDDLE' | 'EXPLORE' | 'BATTLE' | 'GAMEOVER';
 export type GameAction = 'Attack' | 'Explore';
-export type BattleStatus = 'Battle' | 'Won' | 'Lost';
+export type BattleStatus = 'FacingEnemy' | 'Battle' | 'Won' | 'Lost';
 
 export type EquipmentAttribute = {
   type: AttributeType;
@@ -56,6 +56,7 @@ export type Stats = {
 export type Opponent = {
   id: number;
   xp: number;
+  gold: number;
   hp: number;
   maxHp: number;
   level: number;
@@ -73,7 +74,8 @@ export type GameVariable = {
 }
 
 export type GrowRate = {
-  xpMultiplier: number,
-  hpPerLevel: number,
-  atkMultiplier: number,
+  xpMultiplier: number;
+  hpPerLevel: number;
+  atkMultiplier: number;
+  goldMultiplier?: number;
 }

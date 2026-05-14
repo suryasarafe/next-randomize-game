@@ -1,4 +1,4 @@
-import { BattleStatus, EquipmentAttribute, GrowRate, Opponent, Player, PlayerClass, Stats } from "../types/item";
+import { BattleStatus, Equipment, EquipmentAttribute, EquipmentItem, GrowRate, Opponent, Player, PlayerClass, Stats } from "../types/item";
 
 const calculateAttributeDamage = (attributes: EquipmentAttribute[] = []): number => {
   let damage = 0;
@@ -29,15 +29,15 @@ export const playerAttack = (player: Player, enemy: Opponent): Opponent => {
   const damage = calculateDamage(player);
   return {
     ...enemy,
-    hp: enemy.hp - damage,
+    hp: clamp(enemy.hp - damage, 0, enemy.maxHp),
     damageTaken: damage
   };
 }
 
 export const enemyAttack = (player: Player, enemy: Opponent): Player => {
-  const damage = Math.max(1, (2 + enemy.level * 2) - Math.floor(1 / 2));
+  const damage = enemy.atk;
   const stats = player.stats;
-  stats.hp = stats.hp - damage;
+  stats.hp = clamp(stats.hp - damage, 0, stats.maxHp);
   return {
     ...player,
     stats,
@@ -59,6 +59,14 @@ export const gainExperience = (player: Player, xp: number): Player => {
   return updatedPlayer;
 };
 
+export const gainGold = (player: Player, gold: number): Player => {
+  const updatedPlayer: Player = {
+    ...player,
+    gold: player.gold + gold
+  }
+  return updatedPlayer;
+}
+
 export const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export const calcMaxExperience = (level: number = 1): number => {
@@ -77,7 +85,7 @@ export const checkLeveledPlayer = (player: Player): Player => {
   }
 }
 
-export const playerLevelUp = (player: Player): Player => {
+const playerLevelUp = (player: Player): Player => {
   const growRate = playerGrowRate();
   const maxHp = player.stats.maxHp + (growRate.hpPerLevel * (player.level));
   const leveledPlayer: Player = {
@@ -93,7 +101,7 @@ export const playerLevelUp = (player: Player): Player => {
   return leveledPlayer;
 }
 
-const saveGame = (player: Player) => {
+export const saveGame = (player: Player) => {
   localStorage.setItem('save_game', JSON.stringify(player));
 }
 
@@ -140,10 +148,17 @@ export const loadGame = (): Player => {
   const savedData = localStorage.getItem('save_game');
   if (!savedData) return spawnPlayer('player', getRandomClass());
 
-  const parsedData = JSON.parse(savedData);
-  if (parsedData && typeof parsedData === 'object' && 'hp' in parsedData) {
-    return parsedData as Player;
+  const parsedData: Player = JSON.parse(savedData);
+  if (parsedData && typeof parsedData === 'object' && 'stats' in parsedData) {
+    return {
+      ...parsedData,
+      stats: {
+        ...parsedData.stats,
+        hp: parsedData.stats.maxHp
+      }
+    };
   }
+
   return spawnPlayer('iplayer', getRandomClass());
 }
 
@@ -155,15 +170,17 @@ const baseEnemyStat = (): Opponent => {
     atk: 3,
     level: 1,
     xp: 100,
+    gold: 2,
   };
   return enemy;
 }
 
 const enemyGrowrate = (): GrowRate => {
   const growRate: GrowRate = {
-    atkMultiplier: 0.15,
+    atkMultiplier: 0.55,
     hpPerLevel: 20,
     xpMultiplier: 0.60,
+    goldMultiplier: 0.8
   }
   return growRate;
 }
@@ -176,19 +193,26 @@ const playerGrowRate = (): GrowRate => {
   };
   return growRate;
 }
+const getRandomRangedNumber = (value: number): number => {
+  const minimalValue = 1;
+  return clamp(Math.floor(Math.random() * value), minimalValue, value);
+}
 
 export const spawnEnemy = (level: number): Opponent => {
   const growRate = enemyGrowrate();
   const baseStat = baseEnemyStat();
-  const hp = baseStat.hp + (growRate.hpPerLevel * (level - 1));
+  const hp = getRandomRangedNumber(baseStat.hp + (growRate.hpPerLevel * (level - 1)));
   const enemy: Opponent = {
     id: 0,
-    atk: Math.floor(baseStat.atk + (baseStat.atk * (growRate.atkMultiplier * (level - 1)))),
+    atk: getRandomRangedNumber(baseStat.atk + (baseStat.atk * (growRate.atkMultiplier * (level - 1)))),
     maxHp: hp,
     hp,
     level: level,
-    xp: Math.floor(baseStat.xp + (baseStat.xp * (growRate.xpMultiplier * (level - 1)))),
+    xp: getRandomRangedNumber(baseStat.xp + (baseStat.xp * (growRate.xpMultiplier * (level - 1)))),
+    gold: getRandomRangedNumber(baseStat.gold + (baseStat.gold * (growRate.goldMultiplier! * (level - 1)))),
   }
 
   return enemy;
 }
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
